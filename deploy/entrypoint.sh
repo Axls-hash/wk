@@ -1,47 +1,28 @@
 #!/bin/bash
 set -e
 
-DB_NAME="${DB_NAME:-sky}"
-DB_USER="${DB_USER:-sky}"
-DB_PASSWORD="${DB_PASSWORD:-sky123456}"
+echo "[wk] starting (uid=$(id -u))"
 
-# 运行期可写目录
-for dir in install admin uploads storage temp logs ROOTtemp; do
-    if [ -d "/var/www/html/$dir" ]; then
-        chown -R www-data:www-data "/var/www/html/$dir" 2>/dev/null || true
-    fi
-done
+mkdir -p /tmp/mysqld 2>/dev/null || true
 
-# 启动 MariaDB（容器内数据，部署/重启会重置）
-mkdir -p /run/mysqld
-chown mysql:mysql /run/mysqld
-mkdir -p /var/lib/mysql
-chown -R mysql:mysql /var/lib/mysql
-
-if [ ! -d /var/lib/mysql/mysql ]; then
-    mariadb-install-db --user=mysql --datadir=/var/lib/mysql >/dev/null
-fi
-
-mariadbd --user=mysql --datadir=/var/lib/mysql \
-    --socket=/run/mysqld/mysqld.sock \
+# 数据目录已在镜像构建时初始化并属于 www-data，运行期不做 chown
+mariadbd \
+    --datadir=/var/lib/mysql \
+    --socket=/tmp/mysqld/mysqld.sock \
+    --pid-file=/tmp/mysqld/mysqld.pid \
+    --log-error=/tmp/mysqld/mysqld.log \
     --bind-address=127.0.0.1 \
-    >/var/log/mariadb-start.log 2>&1 &
+    >/dev/null 2>&1 &
 
-for i in $(seq 1 60); do
-    if mariadb -uroot --socket=/run/mysqld/mysqld.sock -e "SELECT 1" >/dev/null 2>&1; then
+for i in $(seq 1 30); do
+    if mariadb -uroot --socket=/tmp/mysqld/mysqld.sock -e 'SELECT 1' >/dev/null 2>&1; then
+        echo "[wk] mariadb ready"
         break
     fi
-    sleep 2
+    sleep 1
 done
 
-mariadb -uroot --socket=/run/mysqld/mysqld.sock <<SQL
-CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
-CREATE USER IF NOT EXISTS '${DB_USER}'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD}';
-GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';
-GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'127.0.0.1';
-FLUSH PRIVILEGES;
-SQL
-
 php-fpm -F &
+echo "[wk] php-fpm started"
+
 exec nginx -g 'daemon off;'

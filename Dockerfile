@@ -1,4 +1,5 @@
 # 精简网课系统 6.5.7 —— 单容器（Nginx + PHP-FPM + MariaDB），适配 orkestr
+# orkestr 会丢弃全部 Linux capabilities 且以非 root 运行，这里全部以 www-data 用户运行
 FROM php:8.2-fpm-bookworm
 
 ENV TZ=Asia/Shanghai
@@ -11,8 +12,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# 官方 PHP 镜像已自带 curl / mbstring / openssl / pdo_sqlite / sqlite3，
-# 这里只补装应用需要的扩展，依赖库由安装脚本自动处理
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 RUN chmod +x /usr/local/bin/install-php-extensions \
     && install-php-extensions pdo_mysql mysqli gd intl zip bcmath exif
@@ -25,15 +24,30 @@ RUN cd /var/www/html \
     && ln -s ../template public/template \
     && ln -s ../../admin/assets public/admin/assets \
     && ln -s ../../user/template public/user/template \
-    && rm -f /etc/nginx/sites-enabled/default \
     && chown -R www-data:www-data /var/www/html
 
-COPY deploy/nginx.conf /etc/nginx/conf.d/app.conf
+# 配置文件（nginx / php-fpm 全部以非 root 方式运行，端口 8080）
+COPY deploy/nginx.conf /etc/nginx/nginx.conf
+COPY deploy/php-fpm.conf /usr/local/etc/php-fpm.conf
 COPY deploy/php.ini /usr/local/etc/php/conf.d/zz-app.ini
-COPY deploy/www.conf /usr/local/etc/php-fpm.d/www.conf
 COPY deploy/mariadb.cnf /etc/mysql/mariadb.conf.d/99-app.cnf
 COPY deploy/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh \
+    && rm -rf /usr/local/etc/php-fpm.d \
+    && rm -f /etc/nginx/sites-enabled/default
 
-EXPOSE 80
+# 构建时把 MariaDB 数据目录初始化好（运行期无权限 chown / setuid）
+RUN set -eux; \
+    mkdir -p /var/lib/mysql /tmp/mysqld; \
+    chown -R www-data:www-data /var/lib/mysql /tmp/mysqld; \
+    mariadb-install-db --user=www-data --datadir=/var/lib/mysql --auth-root-authentication-method=normal >/dev/null; \
+    mariadbd --user=www-data --datadir=/var/lib/mysql --socket=/tmp/mysqld/mysqld.sock --pid-file=/tmp/mysqld/mysqld.pid --skip-networking --log-error=/tmp/mysqld/build.log >/dev/null 2>&1 & \
+    for i in $(seq 1 60); do mariadb -uroot --socket=/tmp/mysqld/mysqld.sock -e 'SELECT 1' >/dev/null 2>&1 && break; sleep 1; done; \
+    mariadb -uroot --socket=/tmp/mysqld/mysqld.sock -e "CREATE DATABASE IF NOT EXISTS sky CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'sky'@'localhost' IDENTIFIED BY 'sky123456'; CREATE USER IF NOT EXISTS 'sky'@'127.0.0.1' IDENTIFIED BY 'sky123456'; GRANT ALL PRIVILEGES ON sky.* TO 'sky'@'localhost'; GRANT ALL PRIVILEGES ON sky.* TO 'sky'@'127.0.0.1'; FLUSH PRIVILEGES;"; \
+    mariadb-admin -uroot --socket=/tmp/mysqld/mysqld.sock shutdown; \
+    sleep 2; rm -f /tmp/mysqld/build.log
+
+USER www-data
+EXPOSE 8080
+
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

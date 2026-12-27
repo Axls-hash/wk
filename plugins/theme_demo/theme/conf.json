@@ -1,0 +1,9 @@
+{
+  "name": "示例前台模板",
+  "version": "1.0.0",
+  "docs": "官方示例模板插件。选择后前台将使用本模板首页；配置页可改副标题与提示语。",
+  "author": "官方",
+  "image": "/plugins/theme_demo/theme/index.png",
+  "key": "theme_demo",
+  "type": 3
+}

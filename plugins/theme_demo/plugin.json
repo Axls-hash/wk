@@ -1,0 +1,24 @@
+{
+  "id": "theme_demo",
+  "name": "示例前台模板",
+  "version": "1.0.0",
+  "author": "官方",
+  "description": "演示模板插件：安装后出现在系统设置 → 模板配置，可选择、配置与查看说明",
+  "category": "template",
+  "entry": "plugin.php",
+  "hooks": ["template.list.filter"],
+  "template": {
+    "area": "home",
+    "device": "both",
+    "key": "theme_demo",
+    "docs": "官方示例模板插件。选择后前台将使用本模板首页；配置页可改副标题与提示语。",
+    "image": "index.png"
+  },
+  "config_schema": {
+    "footer_note": {
+      "type": "string",
+      "label": "页脚备注（插件配置）",
+      "default": "theme_demo"
+    }
+  }
+}

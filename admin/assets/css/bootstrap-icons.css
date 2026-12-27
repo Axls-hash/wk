@@ -1,0 +1,50 @@
+@font-face {
+    font-family: "bootstrap-icons";
+    src: url("./fonts/bootstrap-icons.woff2") format("woff2"),
+        url("./fonts/bootstrap-icons.woff") format("woff");
+}
+
+.bi::before,
+[class^="bi-"]::before,
+[class*=" bi-"]::before {
+    display: inline-block;
+    font-family: bootstrap-icons !important;
+    font-style: normal;
+    font-weight: normal !important;
+    font-variant: normal;
+    text-transform: none;
+    line-height: 1;
+    vertical-align: -.125em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* 安装过程需要的图标 */
+.bi-check-circle-fill::before {
+    content: "\f26a";
+}
+
+.bi-exclamation-triangle-fill::before {
+    content: "\f33a";
+}
+
+.bi-eye::before {
+    content: "\f341";
+}
+
+.bi-eye-slash::before {
+    content: "\f340";
+}
+
+.bi-mortarboard::before {
+    content: "\f5fd";
+}
+
+/* 弹窗需要的额外图标 */
+.bi-info-circle-fill::before {
+    content: "\f430";
+}
+
+.bi-exclamation-circle-fill::before {
+    content: "\f332";
+}

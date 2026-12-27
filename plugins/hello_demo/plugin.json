@@ -1,0 +1,26 @@
+{
+  "id": "hello_demo",
+  "name": "示例插件",
+  "version": "1.0.1",
+  "author": "官方",
+  "description": "演示本地插件：启动日志 + 公开调度 act=plugin&action=ping",
+  "category": "tool",
+  "entry": "plugin.php",
+  "hooks": [
+    "system.boot",
+    "system.request",
+    "api.plugin.dispatch"
+  ],
+  "config_schema": {
+    "welcome_msg": {
+      "type": "string",
+      "label": "欢迎语",
+      "default": "Hello Plugin"
+    },
+    "enable_log": {
+      "type": "string",
+      "label": "写日志(1/0)",
+      "default": "1"
+    }
+  }
+}

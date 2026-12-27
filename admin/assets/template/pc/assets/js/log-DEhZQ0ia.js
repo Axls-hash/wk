@@ -1,0 +1,1 @@
+import e from"./request-C3-Rbc94.js";function o(t){return e({url:"/admin/api.php?act=getlog",method:"post",data:t})}function p(t){return e({url:"/admin/api.php?act=pldelete_log",method:"post",data:t})}function r(t){return e({url:"/admin/api.php?act=getUserLog",method:"post",data:t})}export{r as a,p as d,o as g};

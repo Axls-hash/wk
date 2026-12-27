@@ -1,0 +1,10 @@
+[mysqld]
+innodb_buffer_pool_size = 64M
+performance_schema = OFF
+skip-log-bin
+max_connections = 30
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+
+[client]
+default-character-set = utf8mb4

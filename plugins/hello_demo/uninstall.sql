@@ -1,0 +1,2 @@
+-- hello_demo 卸载 SQL（示例，可为空）
+-- SELECT 1;

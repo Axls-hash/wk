@@ -1,0 +1,2 @@
+-- hello_demo 安装 SQL（示例，可为空）
+-- SELECT 1;

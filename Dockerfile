@@ -1,20 +1,33 @@
 # 精简网课系统 6.5.7 —— 单容器（Nginx + PHP-FPM + MariaDB），适配 orkestr
-# orkestr 会丢弃全部 Linux capabilities 且以非 root 运行，这里全部以 www-data 用户运行
-FROM php:8.2-fpm-bookworm
+# 系统要求 PHP 7.1~7.4，这里用 PHP 7.4；orkestr 会丢弃 capabilities 且非 root，全部以 www-data 运行
+FROM php:7.4-fpm-bullseye
 
 ENV TZ=Asia/Shanghai
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN set -eux; \
+    if ! apt-get update; then \
+        sed -i -e 's|deb.debian.org|archive.debian.org|g' -e 's|security.debian.org|archive.debian.org|g' /etc/apt/sources.list; \
+        rm -f /etc/apt/sources.list.d/*; \
+        echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive; \
+        apt-get update; \
+    fi; \
+    apt-get install -y --no-install-recommends \
         nginx \
         mariadb-server \
         mariadb-client \
         curl \
         ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-
-ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
-RUN chmod +x /usr/local/bin/install-php-extensions \
-    && install-php-extensions pdo_mysql mysqli gd intl zip bcmath exif
+        libpng-dev \
+        libjpeg62-turbo-dev \
+        libfreetype6-dev \
+        libicu-dev \
+        libzip-dev \
+        libonig-dev \
+        libcurl4-openssl-dev; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg; \
+    docker-php-ext-install -j"$(nproc)" \
+        pdo_mysql mysqli gd intl zip bcmath exif; \
+    rm -rf /var/lib/apt/lists/*
 
 COPY . /var/www/html
 RUN cd /var/www/html \

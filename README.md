@@ -1,6 +1,6 @@
 # 精简网课系统 6.5.7（wk）
 
-PHP + MySQL 的网课销售系统，已改成单容器（Nginx + PHP-FPM + MariaDB），可直接部署到 orkestr。
+PHP 7.4 + MySQL 的网课销售系统，已改成单容器（Nginx + PHP-FPM + MariaDB），可直接部署到 orkestr。
 
 ## 部署
 

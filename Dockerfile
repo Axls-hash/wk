@@ -9,17 +9,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         mariadb-client \
         curl \
         ca-certificates \
-        libpng-dev \
-        libjpeg62-turbo-dev \
-        libfreetype6-dev \
-        libicu-dev \
-        libzip-dev \
-        libonig-dev \
-        libcurl4-openssl-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" \
-        pdo_mysql mysqli pdo_sqlite sqlite3 gd mbstring intl zip bcmath curl exif \
     && rm -rf /var/lib/apt/lists/*
+
+# 官方 PHP 镜像已自带 curl / mbstring / openssl / pdo_sqlite / sqlite3，
+# 这里只补装应用需要的扩展，依赖库由安装脚本自动处理
+ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
+RUN chmod +x /usr/local/bin/install-php-extensions \
+    && install-php-extensions pdo_mysql mysqli gd intl zip bcmath exif
 
 COPY . /var/www/html
 RUN cd /var/www/html \

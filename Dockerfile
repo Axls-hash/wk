@@ -24,6 +24,10 @@ RUN cd /var/www/html \
     && ln -s ../template public/template \
     && ln -s ../../admin/assets public/admin/assets \
     && ln -s ../../user/template public/user/template \
+    && find . -type d -exec chmod 755 {} + \
+    && find . -type f -exec chmod 644 {} + \
+    && mkdir -p temp/sessions \
+    && chmod 755 temp/sessions \
     && chown -R www-data:www-data /var/www/html
 
 # 配置文件（nginx / php-fpm 全部以非 root 方式运行，端口 8080）
